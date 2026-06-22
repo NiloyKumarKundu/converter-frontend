@@ -5,6 +5,7 @@ import AppLayout from '@/components/layout/AppLayout';
 import Link from 'next/link';
 import {
   FileStack,
+  Minimize2,
   ImagePlay,
   ImageDown,
   Zap,
@@ -22,6 +23,15 @@ const TOOLS = [
     href: '/pdf-merge',
     accentColor: '#6366f1',
     features: ['Drag & drop reorder', 'Up to 20 files', '50 MB per file', 'One-click download'],
+    formats: ['PDF'],
+  },
+  {
+    title: 'PDF Compress',
+    description: 'Reduce a PDF to a target size — set it in KB, MB, or GB and download the smaller file.',
+    icon: Minimize2,
+    href: '/pdf-compress',
+    accentColor: '#10b981',
+    features: ['Custom target size', 'KB / MB / GB units', 'Lossless + lossy passes', 'Best-effort guarantee'],
     formats: ['PDF'],
   },
   {
@@ -45,7 +55,7 @@ const TOOLS = [
 ];
 
 const STATS = [
-  { label: 'Tools Available', value: 3, display: '3', icon: Zap },
+  { label: 'Tools Available', value: 4, display: '4', icon: Zap },
   { label: 'Avg. Process Time', value: null, display: '< 2s', icon: Clock },
   { label: 'Formats Supported', value: null, display: '6+', icon: BarChart3 },
 ];

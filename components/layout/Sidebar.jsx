@@ -6,6 +6,7 @@ import clsx from 'clsx';
 import {
   LayoutDashboard,
   FileStack,
+  Minimize2,
   ImagePlay,
   ImageDown,
   Settings,
@@ -24,6 +25,7 @@ const NAV = [
     group: 'PDF Tools',
     items: [
       { label: 'Merge PDFs', href: '/pdf-merge', icon: FileStack },
+      { label: 'Compress PDF', href: '/pdf-compress', icon: Minimize2 },
     ],
   },
   {
