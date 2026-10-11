@@ -71,7 +71,9 @@ frontend/
 │   │   └── CompressResultPanel.jsx # Post-compress download panel
 │   ├── pdf-split/
 │   │   ├── SplitModeSelector.jsx # Ranges / Fixed / Extract / Every-page tiles
-│   │   ├── SplitPreview.jsx      # Live list of the files a split will produce
+│   │   ├── SplitPreview.jsx      # Live visual preview of the files a split will produce
+│   │   ├── PageThumb.jsx         # Lazily rendered page thumbnail
+│   │   ├── PartPreviewModal.jsx  # Page-by-page viewer for one output file
 │   │   └── SplitResultPanel.jsx  # Post-split download panel
 │   ├── image-to-pdf/
 │   │   ├── ImageGrid.jsx         # Sortable image card grid (@dnd-kit)
@@ -81,10 +83,12 @@ frontend/
 │       └── ImageConvert.jsx      # Image format converter UI
 │
 ├── hooks/
-│   └── usePdfThumbnail.js        # PDF first-page thumbnail (pdfjs-dist)
+│   ├── usePdfThumbnail.js        # PDF first-page thumbnail (pdfjs-dist)
+│   └── usePdfDocument.js         # Loads a PDF once with pdfjs for page rendering
 │
 ├── lib/
 │   ├── api.js                    # Typed API client (all backend calls)
+│   ├── pdfjs.js                  # Shared pdfjs loader + cached, queued page renderer
 │   └── pageRanges.js             # Page-range parser + split planner (mirrors backend rules)
 │
 ├── public/
@@ -221,12 +225,12 @@ Split one PDF into several files, or extract just the pages you need.
 | **Extract pages** | e.g. `2-3, 8` | One PDF with the selected pages, in document order (`{name}_extracted.pdf`) |
 | **Every page** | — | One PDF per page |
 
-`8-` means "page 8 to the end". Ranges are validated as you type, and a live preview lists the exact files that will be created.
+`8-` means "page 8 to the end". Ranges are validated as you type, and a **visual preview** shows every file that will be created as a card with its first-page thumbnail (multi-page files appear as a stack). Click a card to see all of that file's pages. Thumbnails render in the browser with pdfjs, lazily as they scroll into view, so even a 2000-page split stays responsive; the first 24 files are shown.
 
 **Workflow:**
 1. Drop a PDF — a first-page thumbnail and page count appear
 2. Choose a mode and enter ranges / pages per file
-3. Check the live preview, then click **Split PDF**
+3. Check the visual preview (click a file to inspect its pages), then click **Split PDF**
 4. Download the PDF or ZIP
 
 ---
