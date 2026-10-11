@@ -1,6 +1,6 @@
 # Converter — Frontend
 
-A professional, browser-based file conversion platform built with **Next.js 14**. Provides three purpose-built tools — PDF Merge, Image Convert, and Image to PDF — backed by a Python API, with a clean theme-aware UI that supports light and dark mode.
+A professional, browser-based file conversion platform built with **Next.js 14**. Provides five purpose-built tools — PDF Merge, PDF Compress, PDF Split, Image Convert, and Image to PDF — backed by a Python API, with a clean theme-aware UI that supports light and dark mode.
 
 ---
 
@@ -44,6 +44,10 @@ frontend/
 │   ├── globals.css               # CSS variables, base styles
 │   ├── pdf-merge/
 │   │   └── page.js               # PDF Merge tool (/pdf-merge)
+│   ├── pdf-compress/
+│   │   └── page.js               # PDF Compress tool (/pdf-compress)
+│   ├── pdf-split/
+│   │   └── page.js               # PDF Split tool (/pdf-split)
 │   ├── image-convert/
 │   │   └── page.js               # Image Convert tool (/image-convert)
 │   └── image-to-pdf/
@@ -63,6 +67,12 @@ frontend/
 │   │   ├── PdfGrid.jsx           # Sortable PDF card grid (@dnd-kit)
 │   │   ├── PdfCard.jsx           # PDF card with thumbnail and metadata
 │   │   └── MergeResultPanel.jsx  # Post-merge download panel
+│   ├── pdf-compress/
+│   │   └── CompressResultPanel.jsx # Post-compress download panel
+│   ├── pdf-split/
+│   │   ├── SplitModeSelector.jsx # Ranges / Fixed / Extract / Every-page tiles
+│   │   ├── SplitPreview.jsx      # Live list of the files a split will produce
+│   │   └── SplitResultPanel.jsx  # Post-split download panel
 │   ├── image-to-pdf/
 │   │   ├── ImageGrid.jsx         # Sortable image card grid (@dnd-kit)
 │   │   ├── ImageCard.jsx         # Image card with live preview
@@ -74,7 +84,8 @@ frontend/
 │   └── usePdfThumbnail.js        # PDF first-page thumbnail (pdfjs-dist)
 │
 ├── lib/
-│   └── api.js                    # Typed API client (all backend calls)
+│   ├── api.js                    # Typed API client (all backend calls)
+│   └── pageRanges.js             # Page-range parser + split planner (mirrors backend rules)
 │
 ├── public/
 │   └── favicon.svg
@@ -137,7 +148,7 @@ NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1
 npm run dev       # Start development server with hot reload
 npm run build     # Compile production build
 npm run start     # Serve the production build
-npm run lint      # Run ESLint
+npm run lint      # Not configured yet — no ESLint config in this repo
 ```
 
 ---
@@ -169,6 +180,54 @@ Combine multiple PDF files into a single, ordered document.
 3. Drag cards to set the final page order
 4. Click **Merge PDFs** — result panel shows total pages and file size
 5. Download the merged PDF
+
+---
+
+### PDF Compress `/pdf-compress`
+
+Shrink a PDF down to a target size.
+
+| Detail | Value |
+|---|---|
+| Input formats | PDF only (one file) |
+| Max file size | 100 MB |
+| Target size | Any value ≥ 10 KB and smaller than the file, in KB / MB / GB |
+| Output | `compressed.pdf` |
+
+**Workflow:**
+1. Drop a PDF
+2. Enter a target size and unit
+3. Click **Compress PDF** — the result panel shows original vs compressed size and whether the target was reached
+4. Download the compressed PDF
+
+---
+
+### PDF Split `/pdf-split`
+
+Split one PDF into several files, or extract just the pages you need.
+
+| Detail | Value |
+|---|---|
+| Input formats | PDF only (one file) |
+| Max file size | 100 MB, 2–2000 pages |
+| Output | One PDF, or a ZIP (`{name}_split.zip`) when several files are produced |
+
+**Modes:**
+
+| Mode | Input | Output |
+|---|---|---|
+| **Custom ranges** | e.g. `1-3, 5, 8-` | One PDF per range (`{name}_p01-03.pdf`, …) |
+| **Fixed size** | Pages per file (N) | A new PDF every N pages |
+| **Extract pages** | e.g. `2-3, 8` | One PDF with the selected pages, in document order (`{name}_extracted.pdf`) |
+| **Every page** | — | One PDF per page |
+
+`8-` means "page 8 to the end". Ranges are validated as you type, and a live preview lists the exact files that will be created.
+
+**Workflow:**
+1. Drop a PDF — a first-page thumbnail and page count appear
+2. Choose a mode and enter ranges / pages per file
+3. Check the live preview, then click **Split PDF**
+4. Download the PDF or ZIP
 
 ---
 
@@ -227,6 +286,8 @@ The app uses the **Next.js 13+ App Router** exclusively. Each tool lives in its 
 |---|---|---|
 | `/` | `app/page.js` | Dashboard |
 | `/pdf-merge` | `app/pdf-merge/page.js` | Client component |
+| `/pdf-compress` | `app/pdf-compress/page.js` | Client component |
+| `/pdf-split` | `app/pdf-split/page.js` | Client component |
 | `/image-convert` | `app/image-convert/page.js` | Client component |
 | `/image-to-pdf` | `app/image-to-pdf/page.js` | Client component |
 
@@ -249,7 +310,7 @@ const PdfGrid = dynamic(() => import('@/components/pdf-merge/PdfGrid'), { ssr: f
 
 ### PDF Thumbnails
 
-`usePdfThumbnail(file)` lazily loads `pdfjs-dist` and renders the first page of a PDF to a JPEG data URL at a consistent 320 px width. The PDF.js worker is loaded from Cloudflare CDN to keep the bundle lean.
+`usePdfThumbnail(file)` lazily loads `pdfjs-dist` and renders the first page of a PDF to a JPEG data URL at a consistent 320 px width. It also returns `pageCount` (`null` while loading or if the PDF can't be read client-side). The PDF.js worker is loaded from Cloudflare CDN to keep the bundle lean.
 
 ### Path Aliases
 
@@ -312,6 +373,8 @@ Reads from `NEXT_PUBLIC_API_URL` at build time, falling back to `http://localhos
 |---|---|---|---|
 | `checkHealth()` | GET | `/health` | Verify backend availability |
 | `mergePdfs(files)` | POST | `/pdf-merge/merge` | Merge array of PDF `File` objects |
+| `compressPdf(file, targetSizeBytes)` | POST | `/pdf-compress/compress` | Compress one PDF to a target size |
+| `splitPdf(file, { mode, ranges, everyN })` | POST | `/pdf-split/split` | Split one PDF (`ranges` / `fixed` / `extract` / `burst`) |
 | `convertImagesToPdf(files, mode)` | POST | `/image-to-pdf/convert/combined` or `/individual` | Convert images to PDF |
 | `convertImage(files, format, quality)` | POST | `/image/convert` | Convert image format and quality |
 
@@ -330,6 +393,8 @@ Errors are thrown as `Error` objects with `.code` and `.status` properties, whic
 | Function | Returns |
 |---|---|
 | `mergePdfs` | `{ blob, downloadUrl, totalPages, fileCount }` |
+| `compressPdf` | `{ blob, downloadUrl, originalSize, outputSize, pageCount, targetReached }` |
+| `splitPdf` | `{ blob, downloadUrl, filename, mode, sourcePages, outputCount, outputPages, originalSize, outputSize, isZip }` |
 | `convertImagesToPdf` | `{ blob, downloadUrl, fileCount, pageCount }` |
 | `convertImage` | `Array<{ name, url }>` |
 
