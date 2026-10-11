@@ -1,8 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-
-let workerConfigured = false;
+import { loadPdfjs } from '@/lib/pdfjs';
 
 export function usePdfThumbnail(file) {
   // Results are tagged with the file they belong to, so a newly selected file never
@@ -21,12 +20,7 @@ export function usePdfThumbnail(file) {
 
     (async () => {
       try {
-        const pdfjs = await import('pdfjs-dist');
-
-        if (!workerConfigured) {
-          pdfjs.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.min.js`;
-          workerConfigured = true;
-        }
+        const pdfjs = await loadPdfjs();
 
         const buffer = await file.arrayBuffer();
         const doc = await pdfjs.getDocument({ data: buffer }).promise;

@@ -6,7 +6,8 @@ import { useDropzone } from 'react-dropzone';
 import SplitModeSelector from '@/components/pdf-split/SplitModeSelector';
 import SplitPreview from '@/components/pdf-split/SplitPreview';
 import SplitResultPanel from '@/components/pdf-split/SplitResultPanel';
-import { usePdfThumbnail } from '@/hooks/usePdfThumbnail';
+import PageThumb from '@/components/pdf-split/PageThumb';
+import { usePdfDocument } from '@/hooks/usePdfDocument';
 import { planSplit } from '@/lib/pageRanges';
 import { splitPdf } from '@/lib/api';
 import {
@@ -79,19 +80,16 @@ function EmptyDropZone({ getInputProps, isDragActive }) {
 
 // ── Selected-file card ──────────────────────────────────────────────────────────
 
-function FileCard({ file, thumbnail, pageCount, onRemove, disabled }) {
+function FileCard({ file, doc, pageCount, onRemove, disabled }) {
   return (
     <div
       className="flex items-center gap-3 px-4 py-3 rounded-xl border"
       style={{ background: 'var(--bg-secondary)', borderColor: 'var(--border)' }}
     >
-      {thumbnail ? (
-        <img
-          src={thumbnail}
-          alt={`Page 1 of ${file.name}`}
-          className="w-10 h-14 rounded object-cover flex-shrink-0 border"
-          style={{ borderColor: 'var(--border)' }}
-        />
+      {doc ? (
+        <div className="w-10 flex-shrink-0 border rounded" style={{ borderColor: 'var(--border)' }}>
+          <PageThumb doc={doc} pageNumber={1} width={96} alt={`Page 1 of ${file.name}`} rounded="rounded" />
+        </div>
       ) : (
         <div
           className="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0"
@@ -235,7 +233,8 @@ export default function PdfSplitPage() {
   const downloadUrlRef = useRef(null);
   const mountedRef = useRef(true);
 
-  const { dataUrl, pageCount } = usePdfThumbnail(file);
+  // One pdfjs document per file: page count, file-card thumbnail and the visual split preview
+  const { doc, pageCount } = usePdfDocument(file);
   const knownPages = pageCount > 0 ? pageCount : null;
   const isLoading = status === 'loading';
 
@@ -383,7 +382,7 @@ export default function PdfSplitPage() {
         {file ? (
           <FileCard
             file={file}
-            thumbnail={dataUrl}
+            doc={doc}
             pageCount={knownPages}
             onRemove={removeFile}
             disabled={isLoading}
@@ -423,7 +422,7 @@ export default function PdfSplitPage() {
               </p>
             )}
 
-            <SplitPreview plan={displayPlan} />
+            <SplitPreview plan={displayPlan} doc={doc} />
 
             <SplitButton status={status} canSplit={canSplit} onClick={handleSplit} />
           </>
