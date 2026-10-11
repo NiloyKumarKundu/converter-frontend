@@ -5,8 +5,10 @@ import { useEffect, useState } from 'react';
 let workerConfigured = false;
 
 export function usePdfThumbnail(file) {
-  const [dataUrl, setDataUrl] = useState(null);
-  const [pageCount, setPageCount] = useState(null); // null = unknown (loading or failed)
+  // Results are tagged with the file they belong to, so a newly selected file never
+  // shows the previous file's thumbnail or page count (not even for one render).
+  const [thumb, setThumb] = useState({ file: null, dataUrl: null });
+  const [counted, setCounted] = useState({ file: null, pageCount: null });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
@@ -16,8 +18,6 @@ export function usePdfThumbnail(file) {
     let cancelled = false;
     setLoading(true);
     setError(false);
-    setDataUrl(null);
-    setPageCount(null);
 
     (async () => {
       try {
@@ -32,7 +32,7 @@ export function usePdfThumbnail(file) {
         const doc = await pdfjs.getDocument({ data: buffer }).promise;
 
         if (cancelled) return;
-        setPageCount(doc.numPages);
+        setCounted({ file, pageCount: doc.numPages });
 
         const page = await doc.getPage(1);
 
@@ -54,7 +54,7 @@ export function usePdfThumbnail(file) {
         await page.render({ canvasContext: ctx, viewport: scaled }).promise;
 
         if (!cancelled) {
-          setDataUrl(canvas.toDataURL('image/jpeg', 0.88));
+          setThumb({ file, dataUrl: canvas.toDataURL('image/jpeg', 0.88) });
           setLoading(false);
         }
       } catch {
@@ -69,6 +69,10 @@ export function usePdfThumbnail(file) {
       cancelled = true;
     };
   }, [file]);
+
+  const dataUrl = file && thumb.file === file ? thumb.dataUrl : null;
+  // null = unknown (loading, failed, or not yet counted for this file)
+  const pageCount = file && counted.file === file ? counted.pageCount : null;
 
   return { dataUrl, pageCount, loading, error };
 }
