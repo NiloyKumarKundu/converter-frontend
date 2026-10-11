@@ -1,8 +1,15 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { File } from 'lucide-react';
+import { File as FileIcon } from 'lucide-react';
 import { renderPageThumbnail } from '@/lib/pdfjs';
+
+/** Nearest scrolling ancestor — IntersectionObserver's rootMargin only applies against an explicit root. */
+function scrollParent(el) {
+  let node = el.parentElement;
+  while (node && !/(auto|scroll)/.test(getComputedStyle(node).overflowY)) node = node.parentElement;
+  return node;
+}
 
 /**
  * One PDF page, rendered lazily (only once scrolled near the viewport) and
@@ -15,34 +22,33 @@ export default function PageThumb({ doc, pageNumber, width = 240, alt, className
   const [result, setResult] = useState(null); // { doc, key, url } | { doc, key, error }
   const key = `${pageNumber}@${width}`;
 
+  // Keep tracking visibility until this page has rendered, so a page that is
+  // scrolled past before its turn drops out of the render queue again.
+  const done = !!(result && result.doc === doc && result.key === key);
+
   useEffect(() => {
     const el = ref.current;
-    if (!el || visible) return;
+    if (!el || done) return;
     if (typeof IntersectionObserver === 'undefined') {
       setVisible(true);
       return;
     }
     const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          setVisible(true);
-          observer.disconnect();
-        }
-      },
-      { rootMargin: '200px' }
+      (entries) => setVisible(entries[entries.length - 1].isIntersecting),
+      { root: scrollParent(el), rootMargin: '200px' }
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, [visible]);
+  }, [done]);
 
   useEffect(() => {
-    if (!doc || !visible) return;
-    let cancelled = false;
-    renderPageThumbnail(doc, pageNumber, width)
-      .then((r) => { if (!cancelled) setResult({ doc, key, url: r.url }); })
-      .catch(() => { if (!cancelled) setResult({ doc, key, error: true }); });
-    return () => { cancelled = true; };
-  }, [doc, pageNumber, width, visible, key]);
+    if (!doc || !visible || done) return;
+    const ctrl = new AbortController();
+    renderPageThumbnail(doc, pageNumber, width, ctrl.signal)
+      .then((r) => { if (!ctrl.signal.aborted) setResult({ doc, key, url: r.url }); })
+      .catch(() => { if (!ctrl.signal.aborted) setResult({ doc, key, error: true }); });
+    return () => ctrl.abort();
+  }, [doc, pageNumber, width, visible, key, done]);
 
   // Ignore a result that belongs to a previous document or page
   const current = result && result.doc === doc && result.key === key ? result : null;
@@ -63,7 +69,7 @@ export default function PageThumb({ doc, pageNumber, width = 240, alt, className
             draggable={false}
           />
         ) : failed ? (
-          <File size={22} strokeWidth={1.25} style={{ color: 'var(--text-tertiary)' }} aria-hidden="true" />
+          <FileIcon size={22} strokeWidth={1.25} style={{ color: 'var(--text-tertiary)' }} aria-hidden="true" />
         ) : (
           <div className="w-full h-full animate-pulse" style={{ background: 'var(--bg-tertiary)' }} />
         )}

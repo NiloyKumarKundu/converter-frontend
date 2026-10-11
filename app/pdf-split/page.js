@@ -416,7 +416,7 @@ export default function PdfSplitPage() {
               />
             )}
 
-            {mode === 'burst' && (
+            {mode === 'burst' && knownPages !== 1 && (
               <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
                 Creates one PDF per page{knownPages ? ` — ${knownPages} files in a ZIP` : ''}.
               </p>

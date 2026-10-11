@@ -24,7 +24,8 @@ function statusText(plan) {
   if (!plan.ok) return plan.message;
   if (!plan.parts) return 'Page count unavailable — the exact output will be determined on upload.';
   if (plan.isZip) return `This will create ${plan.parts.length} files in a ZIP.`;
-  return `This will create 1 PDF with ${plan.parts[0].pageCount} pages.`;
+  const n = plan.parts[0].pageCount;
+  return `This will create 1 PDF with ${n} page${n !== 1 ? 's' : ''}.`;
 }
 
 export default function SplitPreview({ plan, doc }) {
@@ -110,9 +111,13 @@ function PreviewBody({ plan, doc }) {
   );
 }
 
+// Cards are ~120–160 CSS px wide; render sharp on high-density screens without overdoing it
+const thumbWidth =
+  typeof window !== 'undefined' && window.devicePixelRatio > 2 ? 400 : 320;
+
 function PartCard({ part, index, doc, onOpen }) {
   const stacked = part.pageCount > 1;
-  const label = `Preview ${part.name}, ${part.pageCount} page${part.pageCount !== 1 ? 's' : ''}`;
+  const label = `Preview ${part.name}, ${part.pageCount} page${part.pageCount !== 1 ? 's' : ''}: pages ${formatPages(part.pages)}`;
 
   return (
     <button
@@ -142,7 +147,7 @@ function PartCard({ part, index, doc, onOpen }) {
           </>
         )}
         <div className="relative rounded-md border overflow-hidden" style={{ borderColor: 'var(--border)' }}>
-          <PageThumb doc={doc} pageNumber={part.pages[0]} width={240} alt="" />
+          <PageThumb doc={doc} pageNumber={part.pages[0]} width={thumbWidth} alt="" />
 
           {/* Order badge */}
           <div

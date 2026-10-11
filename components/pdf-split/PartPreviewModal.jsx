@@ -46,7 +46,11 @@ export default function PartPreviewModal({ part, doc, onClose }) {
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 animate-fade-in"
       style={{ background: 'rgba(0,0,0,0.55)' }}
-      onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
+      onMouseDown={(e) => {
+        if (e.target !== e.currentTarget) return;
+        e.preventDefault(); // keep the browser from moving focus to <body> after we restore it
+        onClose();
+      }}
     >
       <div
         ref={dialogRef}
@@ -89,12 +93,19 @@ export default function PartPreviewModal({ part, doc, onClose }) {
         </div>
 
         {/* Pages */}
-        <div className="overflow-y-auto p-5">
+        {/* Focusable so keyboard users can scroll it (PageUp/PageDown/arrows) */}
+        <div
+          tabIndex={0}
+          role="region"
+          aria-label="Pages"
+          className="overflow-y-auto p-5 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2"
+          style={{ outlineColor: 'var(--accent)' }}
+        >
           <ol className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))' }}>
             {part.pages.map((pageNumber, i) => (
               <li key={`${pageNumber}-${i}`} className="space-y-1.5">
                 <div className="border rounded-lg p-1.5" style={{ borderColor: 'var(--border)' }}>
-                  <PageThumb doc={doc} pageNumber={pageNumber} width={320} />
+                  <PageThumb doc={doc} pageNumber={pageNumber} width={320} alt="" />
                 </div>
                 <p className="text-[11px] text-center" style={{ color: 'var(--text-secondary)' }}>
                   Page {pageNumber}
