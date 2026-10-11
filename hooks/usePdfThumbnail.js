@@ -6,7 +6,7 @@ let workerConfigured = false;
 
 export function usePdfThumbnail(file) {
   const [dataUrl, setDataUrl] = useState(null);
-  const [pageCount, setPageCount] = useState(0);
+  const [pageCount, setPageCount] = useState(null); // null = unknown (loading or failed)
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
@@ -17,6 +17,7 @@ export function usePdfThumbnail(file) {
     setLoading(true);
     setError(false);
     setDataUrl(null);
+    setPageCount(null);
 
     (async () => {
       try {
