@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   FileStack,
   Minimize2,
+  Scissors,
   ImagePlay,
   ImageDown,
   Settings,
@@ -26,6 +27,7 @@ const NAV = [
     items: [
       { label: 'Merge PDFs', href: '/pdf-merge', icon: FileStack },
       { label: 'Compress PDF', href: '/pdf-compress', icon: Minimize2 },
+      { label: 'Split PDF', href: '/pdf-split', icon: Scissors },
     ],
   },
   {

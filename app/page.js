@@ -6,6 +6,7 @@ import Link from 'next/link';
 import {
   FileStack,
   Minimize2,
+  Scissors,
   ImagePlay,
   ImageDown,
   Zap,
@@ -35,6 +36,15 @@ const TOOLS = [
     formats: ['PDF'],
   },
   {
+    title: 'PDF Split',
+    description: 'Split a PDF by page ranges, fixed-size chunks, or one file per page — or extract just the pages you need.',
+    icon: Scissors,
+    href: '/pdf-split',
+    accentColor: '#f59e0b',
+    features: ['Custom page ranges', 'Fixed-size chunks', 'Extract pages', 'One file per page'],
+    formats: ['PDF'],
+  },
+  {
     title: 'Image Convert',
     description: 'Convert images between JPEG, PNG, WebP, GIF, and BMP with quality control.',
     icon: ImagePlay,
@@ -55,7 +65,7 @@ const TOOLS = [
 ];
 
 const STATS = [
-  { label: 'Tools Available', value: 4, display: '4', icon: Zap },
+  { label: 'Tools Available', value: 5, display: '5', icon: Zap },
   { label: 'Avg. Process Time', value: null, display: '< 2s', icon: Clock },
   { label: 'Formats Supported', value: null, display: '6+', icon: BarChart3 },
 ];
