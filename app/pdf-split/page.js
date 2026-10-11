@@ -233,15 +233,20 @@ export default function PdfSplitPage() {
   const [fileRejection, setFileRejection] = useState(null);
   const rejectionTimerRef = useRef(null);
   const downloadUrlRef = useRef(null);
+  const mountedRef = useRef(true);
 
   const { dataUrl, pageCount } = usePdfThumbnail(file);
   const knownPages = pageCount > 0 ? pageCount : null;
   const isLoading = status === 'loading';
 
   // Clean up the auto-dismiss timer and any live blob URL on unmount
-  useEffect(() => () => {
-    if (rejectionTimerRef.current) clearTimeout(rejectionTimerRef.current);
-    if (downloadUrlRef.current) URL.revokeObjectURL(downloadUrlRef.current);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      if (rejectionTimerRef.current) clearTimeout(rejectionTimerRef.current);
+      if (downloadUrlRef.current) URL.revokeObjectURL(downloadUrlRef.current);
+    };
   }, []);
 
   const dismissResult = useCallback(() => {
@@ -320,10 +325,16 @@ export default function PdfSplitPage() {
 
     try {
       const res = await splitPdf(file, { mode, ranges: rangesText, everyN });
+      // Left the page mid-request — nothing will ever show or revoke this URL
+      if (!mountedRef.current) {
+        URL.revokeObjectURL(res.downloadUrl);
+        return;
+      }
       downloadUrlRef.current = res.downloadUrl;
       setResult(res);
       setStatus('success');
     } catch (err) {
+      if (!mountedRef.current) return;
       setApiError({ code: err.code || 'SPLIT_FAILED', message: err.message || 'Split failed. Please try again.' });
       setStatus('error');
     }
@@ -444,16 +455,17 @@ export default function PdfSplitPage() {
         )}
 
         {/* ── Result panel ── */}
-        {status === 'success' && result && (
-          <div aria-live="polite">
+        {/* Live region stays mounted so the result is announced when it appears */}
+        <div aria-live="polite">
+          {status === 'success' && result && (
             <SplitResultPanel
               result={result}
               onDismiss={dismissResult}
               onSplitAgain={handleSplit}
               isSplitting={isLoading}
             />
-          </div>
-        )}
+          )}
+        </div>
       </div>
     </AppLayout>
   );

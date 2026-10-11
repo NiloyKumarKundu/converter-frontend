@@ -34,6 +34,17 @@ export const SPLIT_MODES = [
 ];
 
 export default function SplitModeSelector({ mode, onChange, disabled }) {
+  // Radio-group keyboard pattern: one tab stop, arrow keys move (and select) within the group
+  const handleKeyDown = (e) => {
+    const delta = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!delta) return;
+    e.preventDefault();
+    const index = SPLIT_MODES.findIndex((m) => m.id === mode);
+    const next = SPLIT_MODES[(index + delta + SPLIT_MODES.length) % SPLIT_MODES.length];
+    onChange(next.id);
+    e.currentTarget.querySelector(`[data-mode="${next.id}"]`)?.focus();
+  };
+
   return (
     <div className="space-y-1.5">
       <p id="split-mode-label" className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
@@ -42,6 +53,7 @@ export default function SplitModeSelector({ mode, onChange, disabled }) {
       <div
         role="radiogroup"
         aria-labelledby="split-mode-label"
+        onKeyDown={disabled ? undefined : handleKeyDown}
         className="grid grid-cols-1 sm:grid-cols-2 gap-3"
       >
         {SPLIT_MODES.map(({ id, icon: Icon, label, description, color }) => {
@@ -52,6 +64,8 @@ export default function SplitModeSelector({ mode, onChange, disabled }) {
               type="button"
               role="radio"
               aria-checked={active}
+              tabIndex={active ? 0 : -1}
+              data-mode={id}
               onClick={() => onChange(id)}
               disabled={disabled}
               className="text-left rounded-xl border-2 p-3 transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
